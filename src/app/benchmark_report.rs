@@ -82,7 +82,8 @@ fn file_identity(path: &Path) -> Result<Value, String> {
         }
         digest.update(&buffer[..count]);
     }
-    Ok(json!({"path":path, "bytes":size, "sha1":format!("{:x}", digest.finalize())}))
+    let sha1: String = digest.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    Ok(json!({"path":path, "bytes":size, "sha1":sha1}))
 }
 
 fn executable_identity() -> Value {

@@ -23,7 +23,7 @@ fn font_definitions() -> eframe::egui::FontDefinitions {
         FontData::from_owned,
     );
     let mut fonts = FontDefinitions::default();
-    fonts.font_data.insert("cjk".into(), font);
+    fonts.font_data.insert("cjk".into(), font.into());
     for family in fonts.families.values_mut() {
         family.insert(0, "cjk".into());
     }
@@ -41,7 +41,7 @@ fn main() -> eframe::Result<()> {
         },
         Box::new(|cc| {
             cc.egui_ctx.set_fonts(font_definitions());
-            Box::new(app::SeedFinderApp::default())
+            Ok(Box::new(app::SeedFinderApp::default()))
         }),
     )
 }

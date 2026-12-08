@@ -839,7 +839,7 @@ impl MapTabState {
                     }
                 }
                 if ui.button("复制报告路径").clicked() {
-                    ui.output_mut(|output| output.copied_text = directory.display().to_string());
+                    ui.ctx().copy_text(directory.display().to_string());
                 }
             });
         }
@@ -852,7 +852,7 @@ impl MapTabState {
                     }
                 }
                 if ui.button("复制 Debug 日志路径").clicked() {
-                    ui.output_mut(|output| output.copied_text = directory.display().to_string());
+                    ui.ctx().copy_text(directory.display().to_string());
                 }
             });
         }
@@ -952,7 +952,7 @@ impl MapTabState {
 
     fn render_benchmark_table(&self, ui: &mut egui::Ui) {
         egui::ScrollArea::horizontal()
-            .id_source("bench_scroll")
+            .id_salt("bench_scroll")
             .show(ui, |ui| {
                 egui::Grid::new("bench")
                     .striped(true)
@@ -1017,25 +1017,23 @@ impl MapTabState {
             if !self.results.is_empty() {
                 ui.add_space(20.0);
                 if ui.button("复制全部文本").clicked() {
-                    ui.output_mut(|o| {
-                        o.copied_text = self
-                            .results
+                    ui.ctx().copy_text(
+                        self.results
                             .iter()
                             .map(|(_, _, t)| t.clone())
                             .collect::<Vec<_>>()
-                            .join("\n");
-                    });
+                            .join("\n"),
+                    );
                 }
                 ui.add_space(10.0);
                 if ui.button("复制全部数字").clicked() {
-                    ui.output_mut(|o| {
-                        o.copied_text = self
-                            .results
+                    ui.ctx().copy_text(
+                        self.results
                             .iter()
                             .map(|(s, _, _)| s.to_string())
                             .collect::<Vec<_>>()
-                            .join("\n");
-                    });
+                            .join("\n"),
+                    );
                 }
             }
         });
@@ -1142,11 +1140,11 @@ fn render_benchmark_row(ui: &mut egui::Ui, result: &BenchmarkResult, baseline: O
 fn render_result_row(ui: &mut egui::Ui, index: usize, seed: i32, count: usize, text: &str) {
     ui.label(format!("#{}", index + 1));
     if ui.button(text).clicked() {
-        ui.output_mut(|output| output.copied_text = text.into());
+        ui.ctx().copy_text(text.into());
     }
     ui.label(format!("✨ {count}"));
     if ui.button(seed.to_string()).clicked() {
-        ui.output_mut(|output| output.copied_text = seed.to_string());
+        ui.ctx().copy_text(seed.to_string());
     }
     ui.end_row();
 }

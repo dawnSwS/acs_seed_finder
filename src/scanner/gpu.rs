@@ -407,6 +407,7 @@ impl GpuContext {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
                 compatible_surface: None,
+                apply_limit_buckets: false,
             })
             .await
             .map_err(|error| format!("未找到 GPU 适配器：{error}"))?;
@@ -838,7 +839,13 @@ impl GpuContext {
         let map_registration_to_callback_ms =
             callback_at.duration_since(map_register_start).as_secs_f64() * 1000.0;
         let readback_start = Instant::now();
-        let data = slice.get_mapped_range();
+        let data = match slice.get_mapped_range() {
+            Ok(data) => data,
+            Err(error) => {
+                buffers.readback.unmap();
+                return Err(format!("无法读取 GPU 映射缓冲区：{error}"));
+            }
+        };
         let timestamp_sample = buffers.timestamps.as_ref().map(|_| {
             let stamps = bytemuck::cast_slice::<u8, u64>(&data[mapped_size as usize..]);
             self.timestamp_state

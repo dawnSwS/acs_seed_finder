@@ -19,7 +19,7 @@ fn derive_key() -> [u8; 16] {
 /// The game uses AES-128-CBC with PaddingMode.None and zero-padded plaintext.
 /// Padding damaged ciphertext before decrypting would fabricate corrupt data.
 fn aes_cbc_decrypt(ciphertext: &[u8]) -> io::Result<Vec<u8>> {
-    use aes::cipher::{generic_array::GenericArray, BlockDecrypt, KeyInit};
+    use aes::cipher::{Array, BlockCipherDecrypt, KeyInit};
     if ciphertext.is_empty() || !ciphertext.len().is_multiple_of(16) {
         return Err(invalid_data(
             "encrypted data length must be a nonzero multiple of 16",
@@ -29,7 +29,7 @@ fn aes_cbc_decrypt(ciphertext: &[u8]) -> io::Result<Vec<u8>> {
     let mut plaintext = ciphertext.to_vec();
     let mut previous = DECRYPT_IV;
     for chunk in plaintext.as_chunks_mut::<16>().0 {
-        let mut block = GenericArray::clone_from_slice(chunk);
+        let mut block = Array::from(*chunk);
         let mut current = [0; 16];
         current.copy_from_slice(chunk);
         cipher.decrypt_block(&mut block);

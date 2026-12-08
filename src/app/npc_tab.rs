@@ -228,7 +228,7 @@ impl NpcTabState {
     }
 
     fn render_season(&mut self, ui: &mut egui::Ui) {
-        egui::ComboBox::from_id_source("npc-season")
+        egui::ComboBox::from_id_salt("npc-season")
             .selected_text(season_label(self.generation_settings.season))
             .show_ui(ui, |ui| {
                 for season in 0..=4 {
@@ -246,7 +246,7 @@ impl NpcTabState {
             ui.add(
                 egui::DragValue::new(&mut self.generation_settings.fight_difficult_coefficient)
                     .speed(0.1)
-                    .clamp_range(0.1..=10.0)
+                    .range(0.1..=10.0)
                     .prefix("难度系数 "),
             );
             ui.checkbox(&mut self.generation_settings.fight_mode, "战斗模式");
@@ -324,7 +324,7 @@ fn render_sect(ui: &mut egui::Ui, sect: &SectData) {
     .show(ui, |ui| {
         for (index, npc) in sect.npcs.iter().enumerate() {
             egui::CollapsingHeader::new(format!("#{:02}: {}", index + 1, npc.name))
-                .id_source((npc.school_id, index))
+                .id_salt((npc.school_id, index))
                 .default_open(false)
                 .show(ui, |ui| render_npc(ui, npc));
             ui.add_space(2.0);

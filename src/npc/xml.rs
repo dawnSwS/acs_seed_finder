@@ -70,20 +70,16 @@ impl XmlElement {
     }
 }
 
-fn local_name(raw: &[u8]) -> String {
-    String::from_utf8_lossy(raw)
-        .rsplit(':')
-        .next()
-        .unwrap_or_default()
-        .to_owned()
+fn local_name(raw: &str) -> String {
+    raw.rsplit(':').next().unwrap_or_default().to_owned()
 }
 
-fn node_from_start(event: &BytesStart<'_>, reader: &Reader<&[u8]>) -> Result<XmlElement, String> {
+fn node_from_start(event: &BytesStart<'_>) -> Result<XmlElement, String> {
     let mut attributes = HashMap::new();
     for attribute in event.attributes() {
         let attribute = attribute.map_err(|error| format!("invalid XML attribute: {error}"))?;
         let value = attribute
-            .decode_and_unescape_value(reader)
+            .normalized_value(Default::default())
             .map_err(|error| format!("invalid XML attribute value: {error}"))?
             .into_owned();
         attributes.insert(local_name(attribute.key.as_ref()), value);
@@ -192,10 +188,10 @@ impl XmlDocument {
         Ok(())
     }
 
-    fn read_event(&mut self, event: Event<'_>, reader: &Reader<&[u8]>) -> Result<(), String> {
+    fn read_event(&mut self, event: Event<'_>) -> Result<(), String> {
         match event {
-            Event::Start(start) => self.stack.push(node_from_start(&start, reader)?),
-            Event::Empty(start) => self.append_node(node_from_start(&start, reader)?),
+            Event::Start(start) => self.stack.push(node_from_start(&start)?),
+            Event::Empty(start) => self.append_node(node_from_start(&start)?),
             Event::End(_) => self.close_node()?,
             event => self.read_content(event)?,
         }
@@ -205,16 +201,13 @@ impl XmlDocument {
     fn read_content(&mut self, event: Event<'_>) -> Result<(), String> {
         match event {
             Event::Text(text) => {
-                let value = text
-                    .unescape()
+                let value = quick_xml::escape::unescape(&text)
                     .map_err(|error| format!("invalid XML text: {error}"))?;
                 self.append_text(&value)?;
             }
             Event::CData(text) => {
-                let value = std::str::from_utf8(text.as_ref())
-                    .map_err(|error| format!("invalid UTF-8 CDATA: {error}"))?;
                 if let Some(node) = self.stack.last_mut() {
-                    node.text.push_str(value);
+                    node.text.push_str(text.as_ref());
                 }
             }
             _ => {}
@@ -236,7 +229,7 @@ impl XmlDocument {
 pub fn parse_xml_checked(xml: &str) -> Result<Vec<XmlElement>, String> {
     let normalized = normalize_xml(xml);
     let mut reader = Reader::from_str(&normalized);
-    reader.trim_text(false);
+    reader.config_mut().trim_text(false);
     let mut document = XmlDocument::default();
     loop {
         let event = reader
@@ -245,7 +238,7 @@ pub fn parse_xml_checked(xml: &str) -> Result<Vec<XmlElement>, String> {
         if matches!(event, Event::Eof) {
             break;
         }
-        document.read_event(event, &reader)?;
+        document.read_event(event)?;
     }
     document.finish()
 }
